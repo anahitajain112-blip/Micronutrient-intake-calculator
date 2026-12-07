@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Micronutrient Intake Calculator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <!-- HEADER -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          Micronutrient Intake Calculator
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Daily vitamin &amp; mineral tracker compared against ICMR-NIN 2020 &amp; NIH DRI values
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="load-sample-btn"
+          type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+        >
+          Load Sample Day
+        </button>
+        <button
+          id="clear-all-btn"
+          type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          Clear all
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- TOP INPUT GRID: PROFILE + FOOD LOGGING -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- SECTION 1: PROFILE INPUT -->
+      <section class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-slate-900">1. Your Profile</h2>
+          <span
+            id="age-group-badge"
+            class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600"
+          >
+            Age 19-50 yrs
+          </span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="age-input" class="block text-xs font-medium text-slate-600 mb-1">
+              Age (years)
+            </label>
+            <input
+              id="age-input"
+              type="number"
+              min="1"
+              max="120"
+              value="21"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <span class="block text-xs font-medium text-slate-600 mb-1">Sex</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="sex-female-btn"
+                type="button"
+                class="py-2 px-3 rounded-xl text-sm font-medium border capitalize transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-xs"
+              >
+                female
+              </button>
+              <button
+                id="sex-male-btn"
+                type="button"
+                class="py-2 px-3 rounded-xl text-sm font-medium border capitalize transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+              >
+                male
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="lifestage-select" class="block text-xs font-medium text-slate-600 mb-1">
+              Physiological Status (Optional)
+            </label>
+            <select
+              id="lifestage-select"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="none">None</option>
+              <option value="pregnant">Pregnant</option>
+              <option value="lactating">Lactating</option>
+            </select>
+            <p id="lifestage-note" class="hidden mt-1 text-[11px] text-slate-400">
+              Pregnant/Lactating applies only when Female is selected.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-xs text-slate-600">
+            Active RDA Profile:
+            <span id="active-profile-label" class="font-semibold text-slate-800 capitalize">
+              female, 19-50 yrs
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: FOOD INPUT -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-slate-900">2. Foods Eaten Today</h2>
+          <span id="food-count-label" class="text-xs text-slate-500">45 foods in database</span>
+        </div>
+
+        <form id="add-food-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
+          <!-- Searchable Food Dropdown -->
+          <div id="food-dropdown-wrapper" class="sm:col-span-7 relative">
+            <label for="food-search" class="block text-xs font-medium text-slate-600 mb-1">
+              Search &amp; Select Food
+            </label>
+            <input
+              id="food-search"
+              type="text"
+              autocomplete="off"
+              placeholder="Type e.g. rice, dal, paneer, amla, spinach..."
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <ul
+              id="food-dropdown"
+              class="hidden absolute z-30 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100"
+            ></ul>
+          </div>
+
+          <!-- Quantity in grams -->
+          <div class="sm:col-span-3">
+            <label for="grams-input" class="block text-xs font-medium text-slate-600 mb-1">
+              Quantity (grams)
+            </label>
+            <input
+              id="grams-input"
+              type="number"
+              min="1"
+              step="any"
+              value="100"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <!-- Add button -->
+          <div class="sm:col-span-2 flex items-end">
+            <button
+              id="add-food-btn"
+              type="submit"
+              disabled
+              class="w-full py-2 px-4 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 transition cursor-pointer"
+            >
+              Add
+            </button>
+          </div>
+        </form>
+
+        <!-- Added Foods List -->
+        <div id="added-foods-container" class="flex-1 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3"></div>
+      </section>
+    </div>
+
+    <!-- FEATURED CARD: VITAMIN C -->
+    <section
+      id="vitc-featured-card"
+      class="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-orange-50/60 to-white p-5 shadow-sm"
+    ></section>
+
+    <!-- SUMMARY LINE & DISCLAIMER -->
+    <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 bg-white rounded-2xl border border-slate-200/80 px-5 py-4 shadow-sm">
+      <div id="summary-line" class="flex flex-wrap items-center gap-2 text-sm sm:text-base font-semibold text-slate-800">
+        0 of 20 nutrients adequate, 20 low, 0 excess
+      </div>
+      <p class="text-xs text-slate-500 italic">
+        Educational estimate only, not medical advice. Values are averages from food tables.
+      </p>
+    </section>
+
+    <!-- SECTION 4: RESULTS - CHART & SUGGESTIONS -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <!-- HORIZONTAL BAR CHART -->
+      <section class="xl:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">% of RDA by Nutrient</h2>
+            <p class="text-xs text-slate-500">
+              Dashed vertical line marks 100% of your Recommended Dietary Allowance
+            </p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+            <input
+              id="cap-chart-checkbox"
+              type="checkbox"
+              checked
+              class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            Cap axis at 200% for readability
+          </label>
+        </div>
+
+        <div class="w-full h-[640px] relative">
+          <canvas id="nutrient-chart"></canvas>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-rose-600 inline-block"></span> Low (&lt; 70% RDA)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-emerald-500 inline-block"></span> Adequate (70% RDA – UL)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-xs bg-amber-500 inline-block"></span> Excess (&gt; UL)
+          </span>
+        </div>
+      </section>
+
+      <!-- SUGGESTIONS BOX -->
+      <section class="xl:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+        <div class="mb-3">
+          <h2 class="text-base font-semibold text-slate-900">Suggestions for Low Nutrients</h2>
+          <p class="text-xs text-slate-500">
+            Top 3 foods from our database (per 100 g) for each nutrient below 70% of RDA
+          </p>
+        </div>
+        <div id="suggestions-container" class="flex-1 flex flex-col"></div>
+      </section>
+    </div>
+
+    <!-- RESULTS TABLE -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h2 class="text-base font-semibold text-slate-900">Detailed Micronutrient Breakdown</h2>
+        <div id="status-filter-buttons" class="flex flex-wrap gap-1.5">
+          <button type="button" data-filter="All" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-slate-900 text-white border-slate-900">All</button>
+          <button type="button" data-filter="Low" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50">Low</button>
+          <button type="button" data-filter="Adequate" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50">Adequate</button>
+          <button type="button" data-filter="Excess" class="filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50">Excess</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <th class="py-3 pr-4 font-semibold">Nutrient</th>
+              <th class="py-3 px-4 font-semibold">Intake</th>
+              <th class="py-3 px-4 font-semibold">RDA</th>
+              <th class="py-3 px-4 font-semibold">% of RDA</th>
+              <th class="py-3 pl-4 font-semibold">Status</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. NUTRIENT METADATA & RDA / UL TABLES
+     * =========================================================================
+     * NOTE: These values are APPROXIMATE educational reference values compiled from:
+     *   1. ICMR-NIN (2020) "Nutrient Requirements for Indians" (primary source for
+     *      most vitamins & minerals such as Vitamin A, C, D, B-vitamins, Calcium, Iron, Zinc, Iodine).
+     *   2. NIH Dietary Reference Intakes (DRIs) (used to fill values such as Vitamin E,
+     *      Vitamin K, Sodium CDRR/UL, and Tolerable Upper Intake Levels [UL]).
+     */
+    const NUTRIENT_META = [
+      // Vitamins (11)
+      { key: "vitA", name: "Vitamin A", shortName: "Vitamin A", unit: "µg", group: "Vitamin" },
+      { key: "vitD", name: "Vitamin D", shortName: "Vitamin D", unit: "µg", group: "Vitamin" },
+      { key: "vitE", name: "Vitamin E", shortName: "Vitamin E", unit: "mg", group: "Vitamin" },
+      { key: "vitK", name: "Vitamin K", shortName: "Vitamin K", unit: "µg", group: "Vitamin" },
+      { key: "vitC", name: "Vitamin C", shortName: "Vitamin C", unit: "mg", group: "Vitamin" },
+      { key: "vitB1", name: "Vitamin B1 (Thiamine)", shortName: "Vit B1", unit: "mg", group: "Vitamin" },
+      { key: "vitB2", name: "Vitamin B2 (Riboflavin)", shortName: "Vit B2", unit: "mg", group: "Vitamin" },
+      { key: "vitB3", name: "Vitamin B3 (Niacin)", shortName: "Vit B3", unit: "mg", group: "Vitamin" },
+      { key: "vitB6", name: "Vitamin B6", shortName: "Vit B6", unit: "mg", group: "Vitamin" },
+      { key: "vitB9", name: "Vitamin B9 (Folate)", shortName: "Folate (B9)", unit: "µg", group: "Vitamin" },
+      { key: "vitB12", name: "Vitamin B12", shortName: "Vit B12", unit: "µg", group: "Vitamin" },
+      // Minerals (9)
+      { key: "calcium", name: "Calcium", shortName: "Calcium", unit: "mg", group: "Mineral" },
+      { key: "iron", name: "Iron", shortName: "Iron", unit: "mg", group: "Mineral" },
+      { key: "magnesium", name: "Magnesium", shortName: "Magnesium", unit: "mg", group: "Mineral" },
+      { key: "zinc", name: "Zinc", shortName: "Zinc", unit: "mg", group: "Mineral" },
+      { key: "potassium", name: "Potassium", shortName: "Potassium", unit: "mg", group: "Mineral" },
+      { key: "phosphorus", name: "Phosphorus", shortName: "Phosphorus", unit: "mg", group: "Mineral" },
+      { key: "iodine", name: "Iodine", shortName: "Iodine", unit: "µg", group: "Mineral" },
+      { key: "selenium", name: "Selenium", shortName: "Selenium", unit: "µg", group: "Mineral" },
+      { key: "sodium", name: "Sodium", shortName: "Sodium", unit: "mg", group: "Mineral" }
+    ];
+
+    const RDA_TABLE = {
+      rdaByProfile: {
+        "1-3": {
+          male: {
+            none: {
+              vitA: 390, vitD: 15, vitE: 6, vitK: 30, vitC: 30,
+              vitB1: 0.7, vitB2: 1.1, vitB3: 7, vitB6: 0.9, vitB9: 120, vitB12: 1.2,
+              calcium: 500, iron: 8, magnesium: 90, zinc: 3.3, potassium: 2000,
+              phosphorus: 500, iodine: 90, selenium: 20, sodium: 800
+            }
+          },
+          female: {
+            none: {
+              vitA: 390, vitD: 15, vitE: 6, vitK: 30, vitC: 30,
+              vitB1: 0.7, vitB2: 1.1, vitB3: 7, vitB6: 0.9, vitB9: 120, vitB12: 1.2,
+              calcium: 500, iron: 8, magnesium: 90, zinc: 3.3, potassium: 2000,
+              phosphorus: 500, iodine: 90, selenium: 20, sodium: 800
+            }
+          }
+        },
+        "4-8": {
+          male: {
+            none: {
+              vitA: 510, vitD: 15, vitE: 7, vitK: 55, vitC: 35,
+              vitB1: 0.9, vitB2: 1.3, vitB3: 9, vitB6: 1.2, vitB9: 135, vitB12: 1.5,
+              calcium: 550, iron: 11, magnesium: 125, zinc: 4.5, potassium: 2300,
+              phosphorus: 550, iodine: 90, selenium: 30, sodium: 1000
+            }
+          },
+          female: {
+            none: {
+              vitA: 510, vitD: 15, vitE: 7, vitK: 55, vitC: 35,
+              vitB1: 0.9, vitB2: 1.3, vitB3: 9, vitB6: 1.2, vitB9: 135, vitB12: 1.5,
+              calcium: 550, iron: 11, magnesium: 125, zinc: 4.5, potassium: 2300,
+              phosphorus: 550, iodine: 90, selenium: 30, sodium: 1000
+            }
+          }
+        },
+        "9-13": {
+          male: {
+            none: {
+              vitA: 770, vitD: 15, vitE: 11, vitK: 60, vitC: 55,
+              vitB1: 1.5, vitB2: 2.1, vitB3: 15, vitB6: 2.0, vitB9: 220, vitB12: 2.2,
+              calcium: 850, iron: 16, magnesium: 240, zinc: 8.5, potassium: 2500,
+              phosphorus: 850, iodine: 120, selenium: 40, sodium: 1200
+            }
+          },
+          female: {
+            none: {
+              vitA: 790, vitD: 15, vitE: 11, vitK: 60, vitC: 50,
+              vitB1: 1.4, vitB2: 1.9, vitB3: 14, vitB6: 1.9, vitB9: 225, vitB12: 2.2,
+              calcium: 850, iron: 28, magnesium: 250, zinc: 8.5, potassium: 2300,
+              phosphorus: 850, iodine: 120, selenium: 40, sodium: 1200
+            }
+          }
+        },
+        "14-18": {
+          male: {
+            none: {
+              vitA: 950, vitD: 15, vitE: 15, vitK: 75, vitC: 75,
+              vitB1: 1.9, vitB2: 2.7, vitB3: 19, vitB6: 2.6, vitB9: 285, vitB12: 2.2,
+              calcium: 1050, iron: 22, magnesium: 345, zinc: 14.3, potassium: 3000,
+              phosphorus: 1050, iodine: 140, selenium: 40, sodium: 1500
+            }
+          },
+          female: {
+            none: {
+              vitA: 890, vitD: 15, vitE: 15, vitK: 75, vitC: 65,
+              vitB1: 1.6, vitB2: 2.2, vitB3: 16, vitB6: 2.2, vitB9: 245, vitB12: 2.2,
+              calcium: 1050, iron: 30, magnesium: 325, zinc: 12.8, potassium: 2500,
+              phosphorus: 1050, iodine: 140, selenium: 40, sodium: 1500
+            },
+            pregnant: {
+              vitA: 900, vitD: 15, vitE: 15, vitK: 75, vitC: 80,
+              vitB1: 2.0, vitB2: 2.7, vitB3: 18, vitB6: 2.3, vitB9: 570, vitB12: 2.5,
+              calcium: 1050, iron: 27, magnesium: 400, zinc: 14.5, potassium: 2600,
+              phosphorus: 1050, iodine: 220, selenium: 60, sodium: 1500
+            },
+            lactating: {
+              vitA: 950, vitD: 15, vitE: 19, vitK: 75, vitC: 115,
+              vitB1: 2.1, vitB2: 3.0, vitB3: 19, vitB6: 2.2, vitB9: 330, vitB12: 3.2,
+              calcium: 1200, iron: 23, magnesium: 360, zinc: 14.0, potassium: 2800,
+              phosphorus: 1200, iodine: 280, selenium: 70, sodium: 1500
+            }
+          }
+        },
+        "19-50": {
+          male: {
+            none: {
+              vitA: 1000, vitD: 15, vitE: 15, vitK: 120, vitC: 80,
+              vitB1: 1.4, vitB2: 2.0, vitB3: 14, vitB6: 1.9, vitB9: 300, vitB12: 2.2,
+              calcium: 1000, iron: 19, magnesium: 440, zinc: 17, potassium: 3500,
+              phosphorus: 1000, iodine: 140, selenium: 40, sodium: 2000
+            }
+          },
+          female: {
+            none: {
+              vitA: 840, vitD: 15, vitE: 15, vitK: 90, vitC: 65,
+              vitB1: 1.4, vitB2: 1.9, vitB3: 11, vitB6: 1.9, vitB9: 220, vitB12: 2.2,
+              calcium: 1000, iron: 29, magnesium: 370, zinc: 13.2, potassium: 3500,
+              phosphorus: 1000, iodine: 140, selenium: 40, sodium: 2000
+            },
+            pregnant: {
+              vitA: 900, vitD: 15, vitE: 15, vitK: 90, vitC: 80,
+              vitB1: 2.0, vitB2: 2.7, vitB3: 13, vitB6: 2.3, vitB9: 570, vitB12: 2.5,
+              calcium: 1000, iron: 27, magnesium: 440, zinc: 14.5, potassium: 3500,
+              phosphorus: 1000, iodine: 220, selenium: 60, sodium: 2000
+            },
+            lactating: {
+              vitA: 950, vitD: 15, vitE: 19, vitK: 90, vitC: 115,
+              vitB1: 2.1, vitB2: 3.0, vitB3: 16, vitB6: 2.2, vitB9: 330, vitB12: 3.2,
+              calcium: 1200, iron: 23, magnesium: 400, zinc: 14.0, potassium: 3500,
+              phosphorus: 1200, iodine: 280, selenium: 70, sodium: 2000
+            }
+          }
+        },
+        "51+": {
+          male: {
+            none: {
+              vitA: 1000, vitD: 15, vitE: 15, vitK: 120, vitC: 80,
+              vitB1: 1.4, vitB2: 2.0, vitB3: 14, vitB6: 1.9, vitB9: 300, vitB12: 2.2,
+              calcium: 1000, iron: 19, magnesium: 440, zinc: 17, potassium: 3500,
+              phosphorus: 1000, iodine: 140, selenium: 40, sodium: 2000
+            }
+          },
+          female: {
+            none: {
+              vitA: 840, vitD: 15, vitE: 15, vitK: 90, vitC: 65,
+              vitB1: 1.4, vitB2: 1.9, vitB3: 11, vitB6: 1.9, vitB9: 220, vitB12: 2.2,
+              calcium: 1200, iron: 19, magnesium: 370, zinc: 13.2, potassium: 3500,
+              phosphorus: 1000, iodine: 140, selenium: 40, sodium: 2000
+            }
+          }
+        }
+      },
+
+      // Tolerable Upper Intake Levels (UL) per day by age group (primarily NIH DRIs).
+      // null = no dietary UL established (Excess check skipped for these nutrients).
+      ulByAgeGroup: {
+        "1-3": {
+          vitA: 600, vitD: 63, vitE: 200, vitK: null, vitC: 400,
+          vitB1: null, vitB2: null, vitB3: 10, vitB6: 30, vitB9: 300, vitB12: null,
+          calcium: 2500, iron: 40, magnesium: null, zinc: 7, potassium: null,
+          phosphorus: 3000, iodine: 200, selenium: 90, sodium: 1500
+        },
+        "4-8": {
+          vitA: 900, vitD: 75, vitE: 300, vitK: null, vitC: 650,
+          vitB1: null, vitB2: null, vitB3: 15, vitB6: 40, vitB9: 400, vitB12: null,
+          calcium: 2500, iron: 40, magnesium: null, zinc: 12, potassium: null,
+          phosphorus: 3000, iodine: 300, selenium: 150, sodium: 1900
+        },
+        "9-13": {
+          vitA: 1700, vitD: 100, vitE: 600, vitK: null, vitC: 1200,
+          vitB1: null, vitB2: null, vitB3: 20, vitB6: 60, vitB9: 600, vitB12: null,
+          calcium: 3000, iron: 40, magnesium: null, zinc: 23, potassium: null,
+          phosphorus: 4000, iodine: 600, selenium: 280, sodium: 2200
+        },
+        "14-18": {
+          vitA: 2800, vitD: 100, vitE: 800, vitK: null, vitC: 1800,
+          vitB1: null, vitB2: null, vitB3: 30, vitB6: 80, vitB9: 800, vitB12: null,
+          calcium: 3000, iron: 45, magnesium: null, zinc: 34, potassium: null,
+          phosphorus: 4000, iodine: 900, selenium: 400, sodium: 2300
+        },
+        "19-50": {
+          vitA: 3000, vitD: 100, vitE: 1000, vitK: null, vitC: 2000,
+          vitB1: null, vitB2: null, vitB3: 35, vitB6: 100, vitB9: 1000, vitB12: null,
+          calcium: 2500, iron: 45, magnesium: null, zinc: 40, potassium: null,
+          phosphorus: 4000, iodine: 1100, selenium: 400, sodium: 2300
+        },
+        "51+": {
+          vitA: 3000, vitD: 100, vitE: 1000, vitK: null, vitC: 2000,
+          vitB1: null, vitB2: null, vitB3: 35, vitB6: 100, vitB9: 1000, vitB12: null,
+          calcium: 2000, iron: 45, magnesium: null, zinc: 40, potassium: null,
+          phosphorus: 3000, iodine: 1100, selenium: 400, sodium: 2300
+        }
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 2. EMBEDDED FOOD DATABASE (45 Common & Indian Foods, per 100 g)
+     * =========================================================================
+     */
+    const FOOD_DATABASE = [
+      {
+        id: "white_rice",
+        name: "White Rice (cooked)",
+        category: "Grains",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.04, vitK: 0, vitC: 0,
+          vitB1: 0.02, vitB2: 0.01, vitB3: 0.4, vitB6: 0.09, vitB9: 3, vitB12: 0,
+          calcium: 10, iron: 0.2, magnesium: 12, zinc: 0.49, potassium: 35,
+          phosphorus: 43, iodine: 1, selenium: 7.5, sodium: 1
+        }
+      },
+      {
+        id: "brown_rice",
+        name: "Brown Rice (cooked)",
+        category: "Grains",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.18, vitK: 0.6, vitC: 0,
+          vitB1: 0.18, vitB2: 0.07, vitB3: 2.56, vitB6: 0.12, vitB9: 9, vitB12: 0,
+          calcium: 3, iron: 0.56, magnesium: 39, zinc: 0.71, potassium: 86,
+          phosphorus: 103, iodine: 1, selenium: 9.8, sodium: 4
+        }
+      },
+      {
+        id: "roti",
+        name: "Roti / Chapati (whole wheat)",
+        category: "Grains",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.45, vitK: 1.2, vitC: 0,
+          vitB1: 0.25, vitB2: 0.09, vitB3: 3.1, vitB6: 0.21, vitB9: 24, vitB12: 0,
+          calcium: 26, iron: 2.5, magnesium: 78, zinc: 1.6, potassium: 210,
+          phosphorus: 195, iodine: 2, selenium: 22, sodium: 180
+        }
+      },
+      {
+        id: "oats",
+        name: "Oats (rolled, dry)",
+        category: "Grains",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.42, vitK: 2, vitC: 0,
+          vitB1: 0.76, vitB2: 0.14, vitB3: 0.96, vitB6: 0.12, vitB9: 56, vitB12: 0,
+          calcium: 54, iron: 4.72, magnesium: 177, zinc: 3.97, potassium: 429,
+          phosphorus: 523, iodine: 2, selenium: 28.9, sodium: 2
+        }
+      },
+      {
+        id: "poha",
+        name: "Poha / Flattened Rice (cooked)",
+        category: "Grains",
+        nutrients: {
+          vitA: 12, vitD: 0, vitE: 0.3, vitK: 1, vitC: 4,
+          vitB1: 0.09, vitB2: 0.03, vitB3: 1.2, vitB6: 0.08, vitB9: 14, vitB12: 0,
+          calcium: 18, iron: 2.4, magnesium: 28, zinc: 0.7, potassium: 115,
+          phosphorus: 82, iodine: 3, selenium: 6, sodium: 240
+        }
+      },
+      {
+        id: "idli",
+        name: "Idli (steamed)",
+        category: "Grains",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.1, vitK: 0.2, vitC: 0,
+          vitB1: 0.09, vitB2: 0.06, vitB3: 0.9, vitB6: 0.07, vitB9: 26, vitB12: 0,
+          calcium: 22, iron: 0.9, magnesium: 24, zinc: 0.55, potassium: 85,
+          phosphorus: 72, iodine: 4, selenium: 5, sodium: 220
+        }
+      },
+      {
+        id: "dosa",
+        name: "Dosa (plain)",
+        category: "Grains",
+        nutrients: {
+          vitA: 2, vitD: 0, vitE: 0.8, vitK: 1.5, vitC: 0,
+          vitB1: 0.08, vitB2: 0.05, vitB3: 0.85, vitB6: 0.06, vitB9: 21, vitB12: 0,
+          calcium: 20, iron: 0.85, magnesium: 22, zinc: 0.5, potassium: 80,
+          phosphorus: 68, iodine: 4, selenium: 4.5, sodium: 280
+        }
+      },
+      {
+        id: "dal",
+        name: "Dal / Toor-Moong Lentils (cooked)",
+        category: "Legumes",
+        nutrients: {
+          vitA: 2, vitD: 0, vitE: 0.12, vitK: 1.7, vitC: 0.8,
+          vitB1: 0.14, vitB2: 0.06, vitB3: 0.85, vitB6: 0.12, vitB9: 110, vitB12: 0,
+          calcium: 21, iron: 1.8, magnesium: 34, zinc: 0.95, potassium: 280,
+          phosphorus: 112, iodine: 2, selenium: 3.5, sodium: 150
+        }
+      },
+      {
+        id: "rajma",
+        name: "Rajma / Red Kidney Beans (cooked)",
+        category: "Legumes",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.03, vitK: 8.4, vitC: 1.2,
+          vitB1: 0.16, vitB2: 0.06, vitB3: 0.58, vitB6: 0.12, vitB9: 130, vitB12: 0,
+          calcium: 35, iron: 2.22, magnesium: 42, zinc: 0.98, potassium: 405,
+          phosphorus: 138, iodine: 2, selenium: 1.2, sodium: 120
+        }
+      },
+      {
+        id: "chana",
+        name: "Chana / Chickpeas (cooked)",
+        category: "Legumes",
+        nutrients: {
+          vitA: 1, vitD: 0, vitE: 0.35, vitK: 4, vitC: 1.3,
+          vitB1: 0.12, vitB2: 0.06, vitB3: 0.53, vitB6: 0.14, vitB9: 172, vitB12: 0,
+          calcium: 49, iron: 2.89, magnesium: 48, zinc: 1.53, potassium: 291,
+          phosphorus: 168, iodine: 2, selenium: 3.7, sodium: 7
+        }
+      },
+      {
+        id: "sprouted_moong",
+        name: "Sprouted Moong Beans (raw)",
+        category: "Legumes",
+        nutrients: {
+          vitA: 1, vitD: 0, vitE: 0.1, vitK: 33, vitC: 13.2,
+          vitB1: 0.08, vitB2: 0.12, vitB3: 0.75, vitB6: 0.09, vitB9: 61, vitB12: 0,
+          calcium: 13, iron: 0.91, magnesium: 21, zinc: 0.41, potassium: 149,
+          phosphorus: 54, iodine: 1, selenium: 0.6, sodium: 6
+        }
+      },
+      {
+        id: "soybeans",
+        name: "Soybeans (boiled)",
+        category: "Legumes",
+        nutrients: {
+          vitA: 1, vitD: 0, vitE: 0.35, vitK: 19.2, vitC: 1.7,
+          vitB1: 0.16, vitB2: 0.29, vitB3: 0.4, vitB6: 0.23, vitB9: 54, vitB12: 0,
+          calcium: 102, iron: 5.14, magnesium: 86, zinc: 1.15, potassium: 515,
+          phosphorus: 245, iodine: 2, selenium: 7.3, sodium: 1
+        }
+      },
+      {
+        id: "paneer",
+        name: "Paneer (Indian Cottage Cheese)",
+        category: "Dairy",
+        nutrients: {
+          vitA: 95, vitD: 0.4, vitE: 0.25, vitK: 1.5, vitC: 0,
+          vitB1: 0.04, vitB2: 0.21, vitB3: 0.15, vitB6: 0.08, vitB9: 18, vitB12: 0.8,
+          calcium: 480, iron: 0.2, magnesium: 24, zinc: 2.9, potassium: 110,
+          phosphorus: 340, iodine: 18, selenium: 14, sodium: 22
+        }
+      },
+      {
+        id: "milk",
+        name: "Milk (Cow's, toned/whole)",
+        category: "Dairy",
+        nutrients: {
+          vitA: 46, vitD: 1.0, vitE: 0.07, vitK: 0.3, vitC: 0,
+          vitB1: 0.05, vitB2: 0.18, vitB3: 0.09, vitB6: 0.04, vitB9: 5, vitB12: 0.45,
+          calcium: 120, iron: 0.03, magnesium: 10, zinc: 0.37, potassium: 132,
+          phosphorus: 93, iodine: 25, selenium: 3.7, sodium: 43
+        }
+      },
+      {
+        id: "curd",
+        name: "Curd / Dahi (plain yogurt)",
+        category: "Dairy",
+        nutrients: {
+          vitA: 27, vitD: 0.2, vitE: 0.06, vitK: 0.2, vitC: 0.5,
+          vitB1: 0.03, vitB2: 0.14, vitB3: 0.08, vitB6: 0.03, vitB9: 7, vitB12: 0.4,
+          calcium: 149, iron: 0.08, magnesium: 12, zinc: 0.59, potassium: 155,
+          phosphorus: 95, iodine: 22, selenium: 2.2, sodium: 36
+        }
+      },
+      {
+        id: "buttermilk",
+        name: "Buttermilk / Chaas",
+        category: "Dairy",
+        nutrients: {
+          vitA: 12, vitD: 0.1, vitE: 0.03, vitK: 0.1, vitC: 0.4,
+          vitB1: 0.02, vitB2: 0.11, vitB3: 0.05, vitB6: 0.02, vitB9: 4, vitB12: 0.22,
+          calcium: 85, iron: 0.04, magnesium: 8, zinc: 0.32, potassium: 110,
+          phosphorus: 64, iodine: 14, selenium: 1.5, sodium: 105
+        }
+      },
+      {
+        id: "ghee",
+        name: "Ghee (Clarified Butter)",
+        category: "Fats & Oils",
+        nutrients: {
+          vitA: 840, vitD: 1.5, vitE: 2.8, vitK: 8.6, vitC: 0,
+          vitB1: 0, vitB2: 0, vitB3: 0, vitB6: 0, vitB9: 0, vitB12: 0,
+          calcium: 4, iron: 0, magnesium: 0, zinc: 0.01, potassium: 5,
+          phosphorus: 3, iodine: 0, selenium: 0, sodium: 2
+        }
+      },
+      {
+        id: "sunflower_oil",
+        name: "Sunflower / Vegetable Oil",
+        category: "Fats & Oils",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 41.1, vitK: 5.4, vitC: 0,
+          vitB1: 0, vitB2: 0, vitB3: 0, vitB6: 0, vitB9: 0, vitB12: 0,
+          calcium: 0, iron: 0, magnesium: 0, zinc: 0, potassium: 0,
+          phosphorus: 0, iodine: 0, selenium: 0, sodium: 0
+        }
+      },
+      {
+        id: "egg",
+        name: "Egg (whole, boiled)",
+        category: "Protein",
+        nutrients: {
+          vitA: 149, vitD: 2.2, vitE: 1.03, vitK: 0.3, vitC: 0,
+          vitB1: 0.07, vitB2: 0.51, vitB3: 0.06, vitB6: 0.12, vitB9: 44, vitB12: 1.11,
+          calcium: 50, iron: 1.19, magnesium: 10, zinc: 1.05, potassium: 126,
+          phosphorus: 172, iodine: 49, selenium: 30.8, sodium: 124
+        }
+      },
+      {
+        id: "chicken",
+        name: "Chicken Breast (cooked)",
+        category: "Protein",
+        nutrients: {
+          vitA: 6, vitD: 0.1, vitE: 0.27, vitK: 0.3, vitC: 0,
+          vitB1: 0.07, vitB2: 0.11, vitB3: 13.7, vitB6: 0.6, vitB9: 4, vitB12: 0.34,
+          calcium: 15, iron: 1.04, magnesium: 29, zinc: 1.0, potassium: 256,
+          phosphorus: 228, iodine: 5, selenium: 27.6, sodium: 74
+        }
+      },
+      {
+        id: "fish_rohu",
+        name: "Fish - Rohu (cooked)",
+        category: "Protein",
+        nutrients: {
+          vitA: 18, vitD: 3.5, vitE: 0.8, vitK: 0.2, vitC: 0,
+          vitB1: 0.08, vitB2: 0.12, vitB3: 3.2, vitB6: 0.25, vitB9: 12, vitB12: 2.5,
+          calcium: 45, iron: 1.1, magnesium: 28, zinc: 0.8, potassium: 295,
+          phosphorus: 215, iodine: 35, selenium: 36, sodium: 58
+        }
+      },
+      {
+        id: "fish_mackerel",
+        name: "Fish - Mackerel / Bangda (cooked)",
+        category: "Protein",
+        nutrients: {
+          vitA: 54, vitD: 16.1, vitE: 1.52, vitK: 0.5, vitC: 0,
+          vitB1: 0.16, vitB2: 0.41, vitB3: 6.85, vitB6: 0.46, vitB9: 2, vitB12: 19.0,
+          calcium: 15, iron: 1.57, magnesium: 97, zinc: 0.94, potassium: 401,
+          phosphorus: 278, iodine: 50, selenium: 51.6, sodium: 83
+        }
+      },
+      {
+        id: "spinach",
+        name: "Spinach / Palak (raw/lightly cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 469, vitD: 0, vitE: 2.03, vitK: 483, vitC: 28.1,
+          vitB1: 0.08, vitB2: 0.19, vitB3: 0.72, vitB6: 0.2, vitB9: 194, vitB12: 0,
+          calcium: 99, iron: 2.71, magnesium: 79, zinc: 0.53, potassium: 558,
+          phosphorus: 49, iodine: 2, selenium: 1.0, sodium: 79
+        }
+      },
+      {
+        id: "mustard_greens",
+        name: "Mustard Greens / Sarson (cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 443, vitD: 0, vitE: 1.78, vitK: 258, vitC: 25.3,
+          vitB1: 0.04, vitB2: 0.06, vitB3: 0.43, vitB6: 0.1, vitB9: 13, vitB12: 0,
+          calcium: 115, iron: 0.87, magnesium: 13, zinc: 0.2, potassium: 162,
+          phosphorus: 26, iodine: 2, selenium: 0.7, sodium: 16
+        }
+      },
+      {
+        id: "methi",
+        name: "Methi / Fenugreek Leaves",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 210, vitD: 0, vitE: 1.4, vitK: 180, vitC: 42,
+          vitB1: 0.05, vitB2: 0.14, vitB3: 0.8, vitB6: 0.15, vitB9: 84, vitB12: 0,
+          calcium: 165, iron: 3.5, magnesium: 42, zinc: 0.6, potassium: 310,
+          phosphorus: 51, iodine: 2, selenium: 1.2, sodium: 48
+        }
+      },
+      {
+        id: "broccoli",
+        name: "Broccoli (cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 77, vitD: 0, vitE: 1.45, vitK: 141, vitC: 64.9,
+          vitB1: 0.06, vitB2: 0.12, vitB3: 0.55, vitB6: 0.2, vitB9: 108, vitB12: 0,
+          calcium: 40, iron: 0.67, magnesium: 21, zinc: 0.45, potassium: 293,
+          phosphorus: 67, iodine: 2, selenium: 1.6, sodium: 41
+        }
+      },
+      {
+        id: "cauliflower",
+        name: "Cauliflower / Gobi (cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 1, vitD: 0, vitE: 0.07, vitK: 13.8, vitC: 44.3,
+          vitB1: 0.04, vitB2: 0.05, vitB3: 0.41, vitB6: 0.17, vitB9: 44, vitB12: 0,
+          calcium: 16, iron: 0.32, magnesium: 9, zinc: 0.18, potassium: 142,
+          phosphorus: 32, iodine: 1, selenium: 0.6, sodium: 15
+        }
+      },
+      {
+        id: "okra",
+        name: "Bhindi / Okra (cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 14, vitD: 0, vitE: 0.27, vitK: 31.3, vitC: 16.3,
+          vitB1: 0.13, vitB2: 0.06, vitB3: 0.87, vitB6: 0.19, vitB9: 46, vitB12: 0,
+          calcium: 77, iron: 0.28, magnesium: 36, zinc: 0.43, potassium: 135,
+          phosphorus: 32, iodine: 1, selenium: 0.4, sodium: 6
+        }
+      },
+      {
+        id: "mushrooms",
+        name: "Mushrooms (sun-exposed, cooked)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 0, vitD: 10.0, vitE: 0.01, vitK: 0, vitC: 4.0,
+          vitB1: 0.07, vitB2: 0.3, vitB3: 4.46, vitB6: 0.09, vitB9: 23, vitB12: 0.04,
+          calcium: 6, iron: 1.74, magnesium: 12, zinc: 0.87, potassium: 356,
+          phosphorus: 87, iodine: 3, selenium: 11.9, sodium: 2
+        }
+      },
+      {
+        id: "potato",
+        name: "Potato (boiled)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.01, vitK: 2.2, vitC: 13.0,
+          vitB1: 0.11, vitB2: 0.02, vitB3: 1.44, vitB6: 0.3, vitB9: 10, vitB12: 0,
+          calcium: 5, iron: 0.31, magnesium: 22, zinc: 0.3, potassium: 379,
+          phosphorus: 44, iodine: 3, selenium: 0.3, sodium: 4
+        }
+      },
+      {
+        id: "sweet_potato",
+        name: "Sweet Potato / Shakarkandi (boiled)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 787, vitD: 0, vitE: 0.28, vitK: 2.1, vitC: 12.8,
+          vitB1: 0.06, vitB2: 0.05, vitB3: 0.54, vitB6: 0.17, vitB9: 6, vitB12: 0,
+          calcium: 27, iron: 0.72, magnesium: 18, zinc: 0.2, potassium: 475,
+          phosphorus: 32, iodine: 2, selenium: 0.2, sodium: 27
+        }
+      },
+      {
+        id: "tomato",
+        name: "Tomato (raw)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 42, vitD: 0, vitE: 0.54, vitK: 7.9, vitC: 13.7,
+          vitB1: 0.04, vitB2: 0.02, vitB3: 0.59, vitB6: 0.08, vitB9: 15, vitB12: 0,
+          calcium: 10, iron: 0.27, magnesium: 11, zinc: 0.17, potassium: 237,
+          phosphorus: 24, iodine: 1, selenium: 0.0, sodium: 5
+        }
+      },
+      {
+        id: "carrot",
+        name: "Carrot (raw)",
+        category: "Vegetables",
+        nutrients: {
+          vitA: 835, vitD: 0, vitE: 0.66, vitK: 13.2, vitC: 5.9,
+          vitB1: 0.07, vitB2: 0.06, vitB3: 0.98, vitB6: 0.14, vitB9: 19, vitB12: 0,
+          calcium: 33, iron: 0.3, magnesium: 12, zinc: 0.24, potassium: 320,
+          phosphorus: 35, iodine: 2, selenium: 0.1, sodium: 69
+        }
+      },
+      {
+        id: "orange",
+        name: "Orange",
+        category: "Fruits",
+        nutrients: {
+          vitA: 11, vitD: 0, vitE: 0.18, vitK: 0, vitC: 53.2,
+          vitB1: 0.09, vitB2: 0.04, vitB3: 0.28, vitB6: 0.06, vitB9: 30, vitB12: 0,
+          calcium: 40, iron: 0.1, magnesium: 10, zinc: 0.07, potassium: 181,
+          phosphorus: 14, iodine: 1, selenium: 0.5, sodium: 0
+        }
+      },
+      {
+        id: "banana",
+        name: "Banana",
+        category: "Fruits",
+        nutrients: {
+          vitA: 3, vitD: 0, vitE: 0.1, vitK: 0.5, vitC: 8.7,
+          vitB1: 0.03, vitB2: 0.07, vitB3: 0.67, vitB6: 0.37, vitB9: 20, vitB12: 0,
+          calcium: 5, iron: 0.26, magnesium: 27, zinc: 0.15, potassium: 358,
+          phosphorus: 22, iodine: 2, selenium: 1.0, sodium: 1
+        }
+      },
+      {
+        id: "amla",
+        name: "Amla (Indian Gooseberry)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 9, vitD: 0, vitE: 0.17, vitK: 0, vitC: 480,
+          vitB1: 0.03, vitB2: 0.03, vitB3: 0.3, vitB6: 0.08, vitB9: 6, vitB12: 0,
+          calcium: 25, iron: 0.9, magnesium: 10, zinc: 0.12, potassium: 198,
+          phosphorus: 20, iodine: 1, selenium: 0.6, sodium: 4
+        }
+      },
+      {
+        id: "guava",
+        name: "Guava (Amrood)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 31, vitD: 0, vitE: 0.73, vitK: 2.6, vitC: 228.3,
+          vitB1: 0.07, vitB2: 0.04, vitB3: 1.08, vitB6: 0.11, vitB9: 49, vitB12: 0,
+          calcium: 18, iron: 0.26, magnesium: 22, zinc: 0.23, potassium: 417,
+          phosphorus: 40, iodine: 1, selenium: 0.6, sodium: 2
+        }
+      },
+      {
+        id: "mango",
+        name: "Mango (ripe)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 54, vitD: 0, vitE: 0.9, vitK: 4.2, vitC: 36.4,
+          vitB1: 0.03, vitB2: 0.04, vitB3: 0.67, vitB6: 0.12, vitB9: 43, vitB12: 0,
+          calcium: 11, iron: 0.16, magnesium: 10, zinc: 0.09, potassium: 168,
+          phosphorus: 14, iodine: 1, selenium: 0.6, sodium: 1
+        }
+      },
+      {
+        id: "papaya",
+        name: "Papaya (ripe)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 47, vitD: 0, vitE: 0.3, vitK: 2.6, vitC: 60.9,
+          vitB1: 0.02, vitB2: 0.03, vitB3: 0.36, vitB6: 0.04, vitB9: 37, vitB12: 0,
+          calcium: 20, iron: 0.25, magnesium: 21, zinc: 0.08, potassium: 182,
+          phosphorus: 10, iodine: 1, selenium: 0.6, sodium: 8
+        }
+      },
+      {
+        id: "apple",
+        name: "Apple (with skin)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 3, vitD: 0, vitE: 0.18, vitK: 2.2, vitC: 4.6,
+          vitB1: 0.02, vitB2: 0.03, vitB3: 0.09, vitB6: 0.04, vitB9: 3, vitB12: 0,
+          calcium: 6, iron: 0.12, magnesium: 5, zinc: 0.04, potassium: 107,
+          phosphorus: 11, iodine: 1, selenium: 0, sodium: 1
+        }
+      },
+      {
+        id: "lemon_juice",
+        name: "Lemon Juice (fresh)",
+        category: "Fruits",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.15, vitK: 0, vitC: 38.7,
+          vitB1: 0.02, vitB2: 0.02, vitB3: 0.09, vitB6: 0.05, vitB9: 20, vitB12: 0,
+          calcium: 6, iron: 0.08, magnesium: 6, zinc: 0.05, potassium: 103,
+          phosphorus: 8, iodine: 0, selenium: 0.1, sodium: 1
+        }
+      },
+      {
+        id: "almonds",
+        name: "Almonds (Badam)",
+        category: "Nuts & Seeds",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 25.63, vitK: 0, vitC: 0,
+          vitB1: 0.21, vitB2: 1.14, vitB3: 3.62, vitB6: 0.14, vitB9: 44, vitB12: 0,
+          calcium: 269, iron: 3.71, magnesium: 270, zinc: 3.12, potassium: 733,
+          phosphorus: 481, iodine: 2, selenium: 4.1, sodium: 1
+        }
+      },
+      {
+        id: "peanuts",
+        name: "Peanuts (roasted)",
+        category: "Nuts & Seeds",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 8.33, vitK: 0, vitC: 0,
+          vitB1: 0.44, vitB2: 0.1, vitB3: 13.5, vitB6: 0.26, vitB9: 145, vitB12: 0,
+          calcium: 54, iron: 2.26, magnesium: 176, zinc: 3.31, potassium: 658,
+          phosphorus: 358, iodine: 2, selenium: 7.5, sodium: 18
+        }
+      },
+      {
+        id: "sesame_seeds",
+        name: "Sesame Seeds (Til, whole)",
+        category: "Nuts & Seeds",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0.25, vitK: 0, vitC: 0,
+          vitB1: 0.79, vitB2: 0.25, vitB3: 4.52, vitB6: 0.79, vitB9: 97, vitB12: 0,
+          calcium: 975, iron: 14.55, magnesium: 351, zinc: 7.75, potassium: 468,
+          phosphorus: 629, iodine: 2, selenium: 34.4, sodium: 11
+        }
+      },
+      {
+        id: "pumpkin_seeds",
+        name: "Pumpkin Seeds (roasted)",
+        category: "Nuts & Seeds",
+        nutrients: {
+          vitA: 1, vitD: 0, vitE: 2.18, vitK: 7.3, vitC: 1.9,
+          vitB1: 0.27, vitB2: 0.15, vitB3: 4.99, vitB6: 0.14, vitB9: 58, vitB12: 0,
+          calcium: 46, iron: 8.82, magnesium: 592, zinc: 7.81, potassium: 809,
+          phosphorus: 1233, iodine: 2, selenium: 9.4, sodium: 7
+        }
+      },
+      {
+        id: "iodized_salt",
+        name: "Iodized Table Salt",
+        category: "Condiments",
+        nutrients: {
+          vitA: 0, vitD: 0, vitE: 0, vitK: 0, vitC: 0,
+          vitB1: 0, vitB2: 0, vitB3: 0, vitB6: 0, vitB9: 0, vitB12: 0,
+          calcium: 24, iron: 0.33, magnesium: 1, zinc: 0.1, potassium: 8,
+          phosphorus: 0, iodine: 2000, selenium: 0.1, sodium: 38758
+        }
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 3. APPLICATION STATE & HELPERS
+     * =========================================================================
+     */
+    const STATUS_STYLES = {
+      Low: {
+        badge: "bg-rose-50 text-rose-700 border-rose-200",
+        bar: "#e11d48"
+      },
+      Adequate: {
+        badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        bar: "#10b981"
+      },
+      Excess: {
+        badge: "bg-amber-50 text-amber-800 border-amber-200",
+        bar: "#f59e0b"
+      }
+    };
+
+    const state = {
+      age: 21,
+      sex: "female",
+      lifeStage: "none",
+      searchQuery: "",
+      selectedFoodId: "",
+      addedFoods: [],
+      statusFilter: "All",
+      capChartAt200: true
+    };
+
+    let chartInstance = null;
+    let latestResults = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getAgeGroup(age) {
+      if (age <= 3) return "1-3";
+      if (age <= 8) return "4-8";
+      if (age <= 13) return "9-13";
+      if (age <= 18) return "14-18";
+      if (age <= 50) return "19-50";
+      return "51+";
+    }
+
+    function formatValue(val) {
+      if (val === 0) return "0";
+      if (val < 1) return val.toFixed(2);
+      if (val < 10) return val.toFixed(1);
+      return Math.round(val).toLocaleString();
+    }
+
+    function getActiveProfile() {
+      const safeAge = Math.max(1, Math.min(120, Number(state.age) || 19));
+      const ageGroup = getAgeGroup(safeAge);
+
+      // Pregnant/lactating RDAs are defined for female 14-18 and 19-50;
+      // fall back to 19-50 female tier if selected outside that age bracket.
+      const effectiveLifeStage = state.sex === "female" ? state.lifeStage : "none";
+      let rdaLookupGroup = ageGroup;
+      if (
+        effectiveLifeStage !== "none" &&
+        !RDA_TABLE.rdaByProfile[ageGroup]?.female?.[effectiveLifeStage]
+      ) {
+        rdaLookupGroup = "19-50";
+      }
+
+      const activeRda =
+        RDA_TABLE.rdaByProfile[rdaLookupGroup]?.[state.sex]?.[effectiveLifeStage] ||
+        RDA_TABLE.rdaByProfile["19-50"].female.none;
+
+      const activeUl =
+        RDA_TABLE.ulByAgeGroup[ageGroup] || RDA_TABLE.ulByAgeGroup["19-50"];
+
+      return { ageGroup, effectiveLifeStage, activeRda, activeUl };
+    }
+
+    /**
+     * =========================================================================
+     * 4. CORE NUTRIENT CALCULATIONS
+     * =========================================================================
+     */
+    function calculateResults() {
+      const { ageGroup, effectiveLifeStage, activeRda, activeUl } = getActiveProfile();
+      const foodMap = Object.fromEntries(FOOD_DATABASE.map((f) => [f.id, f]));
+
+      const results = NUTRIENT_META.map((meta) => {
+        const { key, name, shortName, unit, group } = meta;
+
+        // FORMULA 1: Total intake = sum over eaten foods of (grams eaten / 100) * (nutrient per 100 g)
+        let totalIntake = 0;
+        let topFood = null;
+
+        for (const entry of state.addedFoods) {
+          const foodData = foodMap[entry.foodId];
+          if (!foodData) continue;
+
+          const per100g = foodData.nutrients[key] || 0;
+          const contribution = (entry.grams / 100) * per100g;
+          totalIntake += contribution;
+
+          if (contribution > 0 && (!topFood || contribution > topFood.amount)) {
+            topFood = { name: foodData.name, amount: contribution };
+          }
+        }
+
+        const rda = activeRda[key];
+        const ul = activeUl[key]; // null when no dietary UL exists
+
+        // FORMULA 2: Percent of RDA = (total intake / RDA) * 100
+        const percentOfRda = rda > 0 ? (totalIntake / rda) * 100 : 0;
+
+        // FORMULA 3: Status Logic
+        // - Excess (orange): strictly above UL, checked ONLY if UL exists (ul !== null)
+        // - Low (red): below 70% of RDA
+        // - Adequate (green): 70% of RDA up to UL (or >= 70% if no UL)
+        let status = "Adequate";
+        if (ul !== null && totalIntake > ul) {
+          status = "Excess";
+        } else if (percentOfRda < 70) {
+          status = "Low";
+        }
+
+        return {
+          key,
+          name,
+          shortName,
+          unit,
+          group,
+          intake: totalIntake,
+          rda,
+          ul,
+          percentOfRda,
+          chartPercent: state.capChartAt200 ? Math.min(percentOfRda, 200) : percentOfRda,
+          status,
+          topFood
+        };
+      });
+
+      return { ageGroup, effectiveLifeStage, results };
+    }
+
+    /**
+     * =========================================================================
+     * 5. CHART.JS PLUGIN FOR 100% RDA VERTICAL REFERENCE LINE
+     * =========================================================================
+     */
+    const rdaReferenceLinePlugin = {
+      id: "rdaReferenceLine",
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+
+        const xPos = scales.x.getPixelForValue(100);
+        if (xPos < chartArea.left || xPos > chartArea.right) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0f172a";
+        ctx.moveTo(xPos, chartArea.top);
+        ctx.lineTo(xPos, chartArea.bottom);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("100% RDA", xPos, chartArea.top - 7);
+        ctx.restore();
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 6. DOM RENDERING FUNCTIONS
+     * =========================================================================
+     */
+    const dom = {
+      ageInput: document.getElementById("age-input"),
+      ageGroupBadge: document.getElementById("age-group-badge"),
+      sexFemaleBtn: document.getElementById("sex-female-btn"),
+      sexMaleBtn: document.getElementById("sex-male-btn"),
+      lifeStageSelect: document.getElementById("lifestage-select"),
+      lifeStageNote: document.getElementById("lifestage-note"),
+      activeProfileLabel: document.getElementById("active-profile-label"),
+      foodCountLabel: document.getElementById("food-count-label"),
+      foodDropdownWrapper: document.getElementById("food-dropdown-wrapper"),
+      foodSearch: document.getElementById("food-search"),
+      foodDropdown: document.getElementById("food-dropdown"),
+      gramsInput: document.getElementById("grams-input"),
+      addFoodForm: document.getElementById("add-food-form"),
+      addFoodBtn: document.getElementById("add-food-btn"),
+      addedFoodsContainer: document.getElementById("added-foods-container"),
+      vitCCard: document.getElementById("vitc-featured-card"),
+      summaryLine: document.getElementById("summary-line"),
+      capChartCheckbox: document.getElementById("cap-chart-checkbox"),
+      chartCanvas: document.getElementById("nutrient-chart"),
+      suggestionsContainer: document.getElementById("suggestions-container"),
+      statusFilterButtons: document.getElementById("status-filter-buttons"),
+      resultsTableBody: document.getElementById("results-table-body"),
+      loadSampleBtn: document.getElementById("load-sample-btn"),
+      clearAllBtn: document.getElementById("clear-all-btn")
+    };
+
+    function updateAddButtonState() {
+      const grams = parseFloat(dom.gramsInput.value);
+      dom.addFoodBtn.disabled = !state.selectedFoodId || Number.isNaN(grams) || grams <= 0;
+    }
+
+    function renderFoodDropdown() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? FOOD_DATABASE.filter(
+            (f) =>
+              f.name.toLowerCase().includes(q) ||
+              f.category.toLowerCase().includes(q)
+          )
+        : FOOD_DATABASE;
+
+      if (filtered.length === 0) {
+        dom.foodDropdown.innerHTML =
+          '<li class="px-3 py-2.5 text-xs text-slate-400">No matching foods found</li>';
+        return;
+      }
+
+      dom.foodDropdown.innerHTML = filtered
+        .map((food) => {
+          const isSelected = state.selectedFoodId === food.id;
+          const rowClass = isSelected
+            ? "bg-indigo-50 font-medium text-indigo-700"
+            : "text-slate-700";
+          return `
+            <li>
+              <button
+                type="button"
+                data-food-id="${escapeHtml(food.id)}"
+                class="food-option-btn w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-indigo-50 transition cursor-pointer ${rowClass}"
+              >
+                <span>${escapeHtml(food.name)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                  ${escapeHtml(food.category)}
+                </span>
+              </button>
+            </li>
+          `;
+        })
+        .join("");
+    }
+
+    function renderProfileUI(ageGroup, effectiveLifeStage) {
+      dom.ageGroupBadge.textContent = `Age ${ageGroup} yrs`;
+
+      const activeBtnClass =
+        "py-2 px-3 rounded-xl text-sm font-medium border capitalize transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-xs";
+      const inactiveBtnClass =
+        "py-2 px-3 rounded-xl text-sm font-medium border capitalize transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
+
+      dom.sexFemaleBtn.className = state.sex === "female" ? activeBtnClass : inactiveBtnClass;
+      dom.sexMaleBtn.className = state.sex === "male" ? activeBtnClass : inactiveBtnClass;
+
+      dom.lifeStageSelect.disabled = state.sex === "male";
+      dom.lifeStageSelect.value = state.lifeStage;
+      dom.lifeStageNote.classList.toggle("hidden", state.sex !== "male");
+
+      const stageSuffix = effectiveLifeStage !== "none" ? ` (${effectiveLifeStage})` : "";
+      dom.activeProfileLabel.textContent = `${state.sex}, ${ageGroup} yrs${stageSuffix}`;
+    }
+
+    function renderAddedFoods() {
+      if (state.addedFoods.length === 0) {
+        dom.addedFoodsContainer.innerHTML = `
+          <div class="h-full min-h-[110px] flex flex-col items-center justify-center text-center text-slate-400 text-sm">
+            <p>No foods added yet.</p>
+            <p class="text-xs mt-1">
+              Search for a food above or click &ldquo;Load Sample Day&rdquo; to preview results.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      dom.addedFoodsContainer.innerHTML = `
+        <ul class="divide-y divide-slate-200/70 max-h-52 overflow-y-auto">
+          ${state.addedFoods
+            .map(
+              (item) => `
+              <li class="py-2 px-1 flex items-center justify-between gap-2 text-sm">
+                <div>
+                  <span class="font-medium text-slate-800">${escapeHtml(item.name)}</span>
+                  <span class="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                    ${item.grams} g
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  data-remove-id="${escapeHtml(item.entryId)}"
+                  class="remove-food-btn text-xs font-medium text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                >
+                  Remove
+                </button>
+              </li>
+            `
+            )
+            .join("")}
+        </ul>
+      `;
+    }
+
+    function renderVitCCard(vitCResult) {
+      if (!vitCResult) return;
+      const topSourceText = vitCResult.topFood
+        ? `${escapeHtml(vitCResult.topFood.name)} (${formatValue(vitCResult.topFood.amount)} mg)`
+        : "None yet";
+
+      dom.vitCCard.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                Featured Nutrient
+              </span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${STATUS_STYLES[vitCResult.status].badge}">
+                ${vitCResult.status}
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1.5">
+              Vitamin C (Ascorbic Acid)
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Top contributing food:
+              <span class="font-semibold text-slate-800">${topSourceText}</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-6">
+            <div>
+              <p class="text-xs text-slate-500">Total Intake</p>
+              <p class="text-2xl font-bold text-slate-900">
+                ${formatValue(vitCResult.intake)}
+                <span class="text-sm font-normal text-slate-500">/ ${vitCResult.rda} mg</span>
+              </p>
+            </div>
+            <div class="h-10 w-px bg-amber-200 hidden sm:block"></div>
+            <div>
+              <p class="text-xs text-slate-500">% of RDA</p>
+              <p class="text-2xl font-bold text-amber-700">
+                ${vitCResult.percentOfRda.toFixed(1)}%
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSummary(results) {
+      const adequate = results.filter((r) => r.status === "Adequate").length;
+      const low = results.filter((r) => r.status === "Low").length;
+      const excess = results.filter((r) => r.status === "Excess").length;
+      dom.summaryLine.textContent = `${adequate} of ${results.length} nutrients adequate, ${low} low, ${excess} excess`;
+    }
+
+    function renderChart(results) {
+      latestResults = results;
+      const labels = results.map((r) => r.shortName);
+      const dataValues = results.map((r) => r.chartPercent);
+      const barColors = results.map((r) => STATUS_STYLES[r.status].bar);
+      const xMax = state.capChartAt200 ? 200 : undefined;
+
+      if (!chartInstance) {
+        const ctx = dom.chartCanvas.getContext("2d");
+        chartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "% of RDA",
+                data: dataValues,
+                backgroundColor: barColors,
+                borderRadius: 6,
+                barThickness: 16
+              }
+            ]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+              padding: { top: 24, right: 20, left: 4, bottom: 4 }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                max: xMax,
+                grid: { color: "#e2e8f0" },
+                ticks: {
+                  color: "#64748b",
+                  font: { size: 11 },
+                  callback: (value) => `${value}%`
+                }
+              },
+              y: {
+                grid: { display: false },
+                ticks: {
+                  color: "#334155",
+                  font: { size: 11 }
+                }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: "#ffffff",
+                titleColor: "#0f172a",
+                bodyColor: "#334155",
+                borderColor: "#e2e8f0",
+                borderWidth: 1,
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  title: (items) => {
+                    if (!items.length) return "";
+                    return latestResults[items[0].dataIndex].name;
+                  },
+                  label: (ctx) => {
+                    const item = latestResults[ctx.dataIndex];
+                    const lines = [
+                      `Intake: ${formatValue(item.intake)} ${item.unit}`,
+                      `RDA: ${formatValue(item.rda)} ${item.unit}`
+                    ];
+                    if (item.ul !== null) {
+                      lines.push(`Upper Limit (UL): ${formatValue(item.ul)} ${item.unit}`);
+                    }
+                    lines.push(`% of RDA: ${item.percentOfRda.toFixed(1)}% (${item.status})`);
+                    return lines;
+                  }
+                }
+              }
+            }
+          },
+          plugins: [rdaReferenceLinePlugin]
+        });
+      } else {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = dataValues;
+        chartInstance.data.datasets[0].backgroundColor = barColors;
+        chartInstance.options.scales.x.max = xMax;
+        chartInstance.update();
+      }
+    }
+
+    function renderSuggestions(results) {
+      // Find all Low nutrients, skipping sodium so the app never recommends salt
+      const lowSuggestions = results
+        .filter((r) => r.status === "Low" && r.key !== "sodium")
+        .map((nutrient) => {
+          const topFoods = [...FOOD_DATABASE]
+            .filter((food) => (food.nutrients[nutrient.key] || 0) > 0)
+            .sort((a, b) => (b.nutrients[nutrient.key] || 0) - (a.nutrients[nutrient.key] || 0))
+            .slice(0, 3)
+            .map((food) => ({
+              name: food.name,
+              per100g: food.nutrients[nutrient.key]
+            }));
+          return { ...nutrient, suggestions: topFoods };
+        });
+
+      if (lowSuggestions.length === 0) {
+        dom.suggestionsContainer.innerHTML = `
+          <div class="flex-1 rounded-xl bg-emerald-50 border border-emerald-200 p-5 flex items-center justify-center text-center">
+            <div>
+              <p class="text-sm font-semibold text-emerald-800">
+                Great job! No nutrients need boosting right now.
+              </p>
+              <p class="text-xs text-emerald-700 mt-1">
+                Every suggested vitamin and mineral meets at least 70% of your daily target.
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      dom.suggestionsContainer.innerHTML = `
+        <div class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+          ${lowSuggestions
+            .map(
+              (item) => `
+              <div class="rounded-xl border border-rose-100 bg-rose-50/40 p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm font-semibold text-slate-900">${escapeHtml(item.name)}</span>
+                  <span class="text-xs font-semibold text-rose-700">
+                    ${item.percentOfRda.toFixed(0)}% of RDA
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-slate-700">
+                  ${item.suggestions
+                    .map(
+                      (food) => `
+                      <li class="flex items-center justify-between bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60">
+                        <span class="font-medium">${escapeHtml(food.name)}</span>
+                        <span class="text-slate-500">
+                          ${formatValue(food.per100g)} ${item.unit} / 100g
+                        </span>
+                      </li>
+                    `
+                    )
+                    .join("")}
+                </ul>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+
+    function renderFilterButtons() {
+      const buttons = dom.statusFilterButtons.querySelectorAll(".filter-btn");
+      buttons.forEach((btn) => {
+        const isActive = btn.dataset.filter === state.statusFilter;
+        btn.className = isActive
+          ? "filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-slate-900 text-white border-slate-900"
+          : "filter-btn px-3 py-1 rounded-full text-xs font-medium border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50";
+      });
+    }
+
+    function renderTable(results) {
+      const filtered =
+        state.statusFilter === "All"
+          ? results
+          : results.filter((r) => r.status === state.statusFilter);
+
+      if (filtered.length === 0) {
+        dom.resultsTableBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 text-center text-sm text-slate-400">
+              No nutrients match the selected &ldquo;${escapeHtml(state.statusFilter)}&rdquo; filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      dom.resultsTableBody.innerHTML = filtered
+        .map((row) => {
+          const ulText =
+            row.ul !== null
+              ? ` • UL: ${formatValue(row.ul)} ${row.unit}`
+              : " • No dietary UL";
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 pr-4">
+                <div class="font-medium text-slate-900">${escapeHtml(row.name)}</div>
+                <div class="text-[11px] text-slate-400">${row.group}${ulText}</div>
+              </td>
+              <td class="py-3 px-4 font-medium text-slate-800">
+                ${formatValue(row.intake)} ${row.unit}
+              </td>
+              <td class="py-3 px-4 text-slate-600">
+                ${formatValue(row.rda)} ${row.unit}
+              </td>
+              <td class="py-3 px-4 font-semibold text-slate-800">
+                ${row.percentOfRda.toFixed(1)}%
+              </td>
+              <td class="py-3 pl-4">
+                <span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold border ${STATUS_STYLES[row.status].badge}">
+                  ${row.status}
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      const { ageGroup, effectiveLifeStage, results } = calculateResults();
+      const vitCResult = results.find((r) => r.key === "vitC");
+
+      renderProfileUI(ageGroup, effectiveLifeStage);
+      renderAddedFoods();
+      renderVitCCard(vitCResult);
+      renderSummary(results);
+      renderChart(results);
+      renderSuggestions(results);
+      renderFilterButtons();
+      renderTable(results);
+    }
+
+    /**
+     * =========================================================================
+     * 7. EVENT LISTENERS
+     * =========================================================================
+     */
+    dom.foodCountLabel.textContent = `${FOOD_DATABASE.length} foods in database`;
+
+    // Profile inputs
+    dom.ageInput.addEventListener("input", (e) => {
+      state.age = e.target.value;
+      renderAll();
+    });
+
+    dom.sexFemaleBtn.addEventListener("click", () => {
+      state.sex = "female";
+      renderAll();
+    });
+
+    dom.sexMaleBtn.addEventListener("click", () => {
+      state.sex = "male";
+      state.lifeStage = "none";
+      renderAll();
+    });
+
+    dom.lifeStageSelect.addEventListener("change", (e) => {
+      state.lifeStage = e.target.value;
+      renderAll();
+    });
+
+    // Searchable food dropdown
+    dom.foodSearch.addEventListener("focus", () => {
+      renderFoodDropdown();
+      dom.foodDropdown.classList.remove("hidden");
+    });
+
+    dom.foodSearch.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      state.selectedFoodId = "";
+      updateAddButtonState();
+      renderFoodDropdown();
+      dom.foodDropdown.classList.remove("hidden");
+    });
+
+    dom.foodDropdown.addEventListener("click", (e) => {
+      const btn = e.target.closest(".food-option-btn");
+      if (!btn) return;
+      const foodId = btn.dataset.foodId;
+      const food = FOOD_DATABASE.find((f) => f.id === foodId);
+      if (!food) return;
+
+      state.selectedFoodId = food.id;
+      state.searchQuery = food.name;
+      dom.foodSearch.value = food.name;
+      dom.foodDropdown.classList.add("hidden");
+      updateAddButtonState();
+    });
+
+    document.addEventListener("mousedown", (e) => {
+      if (!dom.foodDropdownWrapper.contains(e.target)) {
+        dom.foodDropdown.classList.add("hidden");
+      }
+    });
+
+    dom.gramsInput.addEventListener("input", updateAddButtonState);
+
+    // Add food submit
+    dom.addFoodForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const grams = parseFloat(dom.gramsInput.value);
+      if (!state.selectedFoodId || Number.isNaN(grams) || grams <= 0) return;
+
+      const foodObj = FOOD_DATABASE.find((f) => f.id === state.selectedFoodId);
+      if (!foodObj) return;
+
+      state.addedFoods.push({
+        entryId: `${foodObj.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        foodId: foodObj.id,
+        name: foodObj.name,
+        grams
+      });
+
+      state.selectedFoodId = "";
+      state.searchQuery = "";
+      dom.foodSearch.value = "";
+      dom.gramsInput.value = "100";
+      updateAddButtonState();
+      renderAll();
+    });
+
+    // Remove individual food entry (event delegation)
+    dom.addedFoodsContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest(".remove-food-btn");
+      if (!btn) return;
+      const removeId = btn.dataset.removeId;
+      state.addedFoods = state.addedFoods.filter((item) => item.entryId !== removeId);
+      renderAll();
+    });
+
+    // Load Sample Day
+    dom.loadSampleBtn.addEventListener("click", () => {
+      state.addedFoods = [
+        { entryId: "sample-1", foodId: "roti", name: "Roti / Chapati (whole wheat)", grams: 180 },
+        { entryId: "sample-2", foodId: "dal", name: "Dal / Toor-Moong Lentils (cooked)", grams: 200 },
+        { entryId: "sample-3", foodId: "white_rice", name: "White Rice (cooked)", grams: 150 },
+        { entryId: "sample-4", foodId: "spinach", name: "Spinach / Palak (raw/lightly cooked)", grams: 100 },
+        { entryId: "sample-5", foodId: "curd", name: "Curd / Dahi (plain yogurt)", grams: 150 },
+        { entryId: "sample-6", foodId: "guava", name: "Guava (Amrood)", grams: 120 },
+        { entryId: "sample-7", foodId: "almonds", name: "Almonds (Badam)", grams: 20 },
+        { entryId: "sample-8", foodId: "iodized_salt", name: "Iodized Table Salt", grams: 5 }
+      ];
+      renderAll();
+    });
+
+    // Clear All
+    dom.clearAllBtn.addEventListener("click", () => {
+      state.addedFoods = [];
+      state.selectedFoodId = "";
+      state.searchQuery = "";
+      state.statusFilter = "All";
+      dom.foodSearch.value = "";
+      dom.gramsInput.value = "100";
+      dom.foodDropdown.classList.add("hidden");
+      updateAddButtonState();
+      renderAll();
+    });
+
+    // Cap chart axis checkbox
+    dom.capChartCheckbox.addEventListener("change", (e) => {
+      state.capChartAt200 = e.target.checked;
+      renderAll();
+    });
+
+    // Status table filter pills
+    dom.statusFilterButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      state.statusFilter = btn.dataset.filter;
+      renderAll();
+    });
+
+    // Initial render
+    updateAddButtonState();
+    renderAll();
+  </script>
+</body>
+</html>
